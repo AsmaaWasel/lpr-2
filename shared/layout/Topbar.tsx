@@ -13,6 +13,10 @@ const LPR_LINKS = [
     label: "Plate Numbers",
     href: "/dashboard/lpr/plates",
   },
+  {
+    label: "QR Access",
+    href: "/dashboard/lpr/qr",
+  },
 
   {
     label: "Gates",
@@ -25,8 +29,12 @@ const LPR_LINKS = [
   },
 
   {
-    label: "Live Demo",
-    href: "/dashboard/lpr/live",
+    label: "Plate Demo",
+    href: "/dashboard/lpr/live-plate",
+  },
+  {
+    label: "QR Demo",
+    href: "/dashboard/lpr/live-qr",
   },
 ];
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { getPlates } from "@/services/plate";
 import { getGates } from "@/services/gate";
@@ -20,6 +20,7 @@ type Gate = {
 
 export default function LiveDemoPage() {
   const [plates, setPlates] = useState<Plate[]>([]);
+
   const [gates, setGates] = useState<Gate[]>([]);
 
   const [selectedPlate, setSelectedPlate] = useState<Plate | null>(null);
@@ -32,6 +33,8 @@ export default function LiveDemoPage() {
 
   const [logs, setLogs] = useState<string[]>([]);
 
+  const gateTimerRef = useRef<NodeJS.Timeout | null>(null);
+
   // =========================
   // LOAD DATA
   // =========================
@@ -39,11 +42,14 @@ export default function LiveDemoPage() {
     const load = async () => {
       try {
         const plateData = await getPlates();
+
         setPlates(plateData);
 
         const gateData = await getGates();
+
         setGates(gateData);
 
+        // SET DEFAULT GATE
         if (gateData.length > 0) {
           setSelectedGate(gateData[0]);
         }
@@ -61,38 +67,51 @@ export default function LiveDemoPage() {
   useEffect(() => {
     if (!selectedPlate || !selectedGate) return;
 
-    setStatus("idle");
+    const simulateTimer = setTimeout(() => {
+      // RESET FIRST
+      setStatus("idle");
 
-    const timer = setTimeout(() => {
-      // simulate allowed / denied
       const allowed = selectedPlate.plate_number_full !== "XYZ999";
 
-      if (allowed) {
-        setStatus("granted");
+      setTimeout(() => {
+        if (allowed) {
+          setStatus("granted");
 
-        setGateOpen(true);
+          setGateOpen(true);
 
-        setLogs((prev) => [
-          `✅ ${selectedPlate.plate_number_full} entered from ${selectedGate.name}`,
-          ...prev,
-        ]);
+          setLogs((prev) => [
+            `✅ ${selectedPlate.plate_number_full} entered from ${selectedGate.name}`,
+            ...prev,
+          ]);
 
-        setTimeout(() => {
+          // CLOSE GATE AFTER 3 SEC
+          if (gateTimerRef.current) {
+            clearTimeout(gateTimerRef.current);
+          }
+
+          gateTimerRef.current = setTimeout(() => {
+            setGateOpen(false);
+          }, 3000);
+        } else {
+          setStatus("denied");
+
           setGateOpen(false);
-        }, 3000);
-      } else {
-        setStatus("denied");
 
-        setGateOpen(false);
-
-        setLogs((prev) => [
-          `❌ ${selectedPlate.plate_number_full} denied at ${selectedGate.name}`,
-          ...prev,
-        ]);
-      }
+          setLogs((prev) => [
+            `❌ ${selectedPlate.plate_number_full} denied at ${selectedGate.name}`,
+            ...prev,
+          ]);
+        }
+      }, 300);
     }, 1500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(simulateTimer);
+
+      if (gateTimerRef.current) {
+        clearTimeout(gateTimerRef.current);
+      }
+    };
   }, [selectedPlate, selectedGate]);
 
   return (
@@ -165,10 +184,10 @@ export default function LiveDemoPage() {
           <p className="text-slate-400 mb-5">Gate Barrier</p>
 
           <div className="relative w-72 h-40 flex items-center justify-center">
-            {/* pole */}
+            {/* POLE */}
             <div className="absolute left-0 w-4 h-32 bg-white rounded" />
 
-            {/* barrier */}
+            {/* BARRIER */}
             <div
               className={`absolute left-2 top-1/2 h-3 w-56 origin-left rounded transition-transform duration-700 ${
                 gateOpen ? "-rotate-45 bg-green-400" : "rotate-0 bg-red-400"
